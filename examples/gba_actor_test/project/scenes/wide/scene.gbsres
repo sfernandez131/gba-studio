@@ -313,6 +313,17 @@
             }
           },
           {
+            "id": "e1de0000-0000-4000-8000-000000000017",
+            "command": "EVENT_SET_VALUE",
+            "args": {
+              "variable": "53",
+              "value": {
+                "type": "variable",
+                "value": "52"
+              }
+            }
+          },
+          {
             "id": "e1de0000-0000-4000-8000-000000000014",
             "command": "EVENT_ENGINE_FIELD_SET",
             "args": {

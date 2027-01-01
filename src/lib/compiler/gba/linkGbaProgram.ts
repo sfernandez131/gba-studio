@@ -258,13 +258,15 @@ export interface GbaSceneEntry {
   playerMove: number; // 1 = built-in top-down d-pad control of the player (actor 0)
   sceneType: number; // M13a: GBA_SCENE_* (0 TOPDOWN, 1 PLATFORM, 2 ADVENTURE, 3 SHMUP, 4 POINTNCLICK, 5 LOGO)
   collisions: number[]; // one byte per tile (row-major); empty = no collision grid
-  // Trigger zones (M6b): a tile rect { x, y, w, h } + the enter-script's C name.
+  // Trigger zones (M6b): a tile rect { x, y, w, h } + the script's C name, and which of
+  // the enter and leave scripts it holds (GBA_TRIGGER_HAS_*, gbaTriggerFlags.ts).
   triggers: {
     x: number;
     y: number;
     w: number;
     h: number;
     scriptCName: string;
+    flags: number;
   }[];
   // Projectile defs (M10f), preloaded into the engine's runtime slots on scene
   // load; the row order is the slot index Launch Projectile scripts pass.
@@ -364,10 +366,13 @@ export function formatGbaScenesC(
           .join(", ")} };`,
       );
     }
-    // Trigger zones (M6b): { x, y, w, h, enter-script }. Emitted only when present.
+    // Trigger zones (M6b): { x, y, w, h, script, flags }. Emitted only when present.
     if (s.triggers.length) {
       const rows = s.triggers
-        .map((t) => `{ ${t.x}, ${t.y}, ${t.w}, ${t.h}, ${t.scriptCName} }`)
+        .map(
+          (t) =>
+            `{ ${t.x}, ${t.y}, ${t.w}, ${t.h}, ${t.scriptCName}, ${t.flags} }`,
+        )
         .join(", ");
       out.push(`static const GbaTrigger scene${i}_triggers[] = { ${rows} };`);
     }

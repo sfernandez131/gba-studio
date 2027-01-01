@@ -449,7 +449,8 @@ gbavm#97 and gba-studio#138.
   so the next step is porting that routine whole. The hill on Path to Sample Town is a
   slope, and the autopilot cannot climb it. **Fixed** (see "Platformer slopes").
 - **Ledger, not fixed:**
-  - A trigger's leave script never runs on the GBA.
+  - A trigger's leave script never runs on the GBA. **Fixed** (see "Trigger leave
+    scripts").
   - Replace Tile in a parallax band's rows (see G4).
   - A project's engine-field values do not reach the GBA: gbavm does not run GB Studio's
     engine-init script, so the C defaults always apply (the platformer tunables,
@@ -498,6 +499,29 @@ gbavm#98 and gba-studio#139.
 - **Not covered.** Ladders still find the ladder at the box's left edge and snap that edge
   to the column's centre, not the box's middle. Deeper Underground's ladders have not been
   driven yet.
+
+## Trigger leave scripts (2027-01-01)
+
+gbavm#99 and gba-studio#140.
+
+- **What was wrong.** gbavm ran a trigger's script when the player entered it, and nothing
+  when the player left. And a trigger with only a leave script ran it on entering:
+  compileData compiles the two scripts into one that branches on the thread argument (1 =
+  enter, 2 = leave), but drops the branch when only one is authored. The engine could not
+  tell which one it had.
+- **Now** `GbaTrigger` carries gbvm's `TRIGGER_HAS_ENTER_SCRIPT` / `_LEAVE_SCRIPT` flags,
+  and `gba_check_triggers` is gbvm's `trigger_activate_at_intersection`: when the trigger
+  under the player changes, the new one's enter script runs, then the old one's leave
+  script. As in gbvm, loading a scene runs no leave script, and in a point-and-click scene
+  A runs only an enter script.
+- **The flags come from the compiled scene**, the `<scene>_triggers.c` that the GB build
+  uses, not from the project. A trigger made from a prefab has its scripts only there. A
+  trigger script with no flags fails the build.
+- **Verified.** In CI, the Wide scene's Landing trigger has both scripts, and a new one,
+  Ramp, only a leave script. The timer moves the player from one straight into the other,
+  then out. Landing's leave count is 0 while the player stands in it and 1 after; Ramp's is
+  0 on entering and 1 on leaving. On the old engine Landing's stayed 0 and Ramp's ran on
+  entering. gbs2 has no leave scripts, so nothing in the sample changes.
 
 ## Slice plan
 

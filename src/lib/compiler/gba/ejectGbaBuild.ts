@@ -31,6 +31,7 @@ import { parseGbvmAsm, parseGameGlobals } from "./parseGbvmAsm";
 import { compileGbaHugeSong } from "./gbaHugeSong";
 import { playerSpriteSheetIdFor, spriteBoundsSubpx } from "./gbaPlayerSprite";
 import { platStateAnimRows } from "./gbaPlatformAnims";
+import { triggerScriptFlags } from "./gbaTriggerFlags";
 import { gbaParallaxBands, parallaxBandImage } from "./gbaParallax";
 import { collectPsgSfx, psgSfxC, PSG_SFX_FLAG } from "./gbaPsgSfx";
 import { loadUGESong } from "shared/lib/uge/ugeHelper";
@@ -652,24 +653,30 @@ const ejectGbaBuild = async ({
         }
       }
     }
-    // Trigger zones (M6b): a tile rect + an enter script (`_<symbol>_interact`); the
-    // engine runs the script when the player walks into the rect. Skip empty triggers.
-    const triggers: {
-      x: number;
-      y: number;
-      w: number;
-      h: number;
-      scriptCName: string;
-    }[] = [];
+    // Trigger zones (M6b): a tile rect + its script (`_<symbol>_interact`), which holds the
+    // enter script, the leave script or both. The engine runs each when the player walks in
+    // or out, and needs the flags to know which it has. Skip empty triggers.
+    const triggers: GbaSceneEntry["triggers"] = [];
+    const triggerFlags = triggerScriptFlags(
+      compiledData.files[`${scene.symbol}_triggers.c`] ?? "",
+    );
     (scene.triggers ?? []).forEach((trigger) => {
       const symbol = `_${trigger.symbol}_interact`;
       if (scriptForSymbol(symbol) !== undefined) {
+        const flags = triggerFlags.get(cNameOf(symbol));
+        if (!flags) {
+          // Without its flags the trigger would silently do nothing.
+          throw new Error(
+            `GBA build: no script flags for trigger script ${symbol} in ${scene.symbol}_triggers.c`,
+          );
+        }
         triggers.push({
           x: trigger.x,
           y: trigger.y,
           w: trigger.width,
           h: trigger.height,
           scriptCName: cNameOf(symbol),
+          flags,
         });
         queue.push(symbol);
       }
