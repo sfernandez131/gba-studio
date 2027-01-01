@@ -52,6 +52,8 @@
 #      floor with none - and stores where each move ends (gbs2 G5).
 #  20. Then it drops the player onto a 45-degree ramp and pushes it up onto the flat
 #      top, storing where it stands after each (gbs2 G5: platformer slopes).
+#  21. On that trip the player leaves two triggers, which count it: Landing, with an enter
+#      and a leave script, and Ramp, with a leave script only (gbs2 G5).
 # Throughout, the main scene plays a .uge track on the hUGE player (M14d), whose "call
 # routine" effects run scripts attached with the Music Routine event (M14e); and it plays
 # an FX Hammer sound effect on the Game Boy channels, borrowing one from the song (M14f).
@@ -256,6 +258,7 @@ timeout 300 gdb-multiarch -batch \
   -ex "print script_memory[28]" \
   -ex "print/d gba_camera_px_x" \
   -ex "print/d gba_camera_px_y" \
+  -ex "echo \n@INSIDE\n" -ex "print script_memory[44]" \
   -ex "echo \n@ARGS\n" \
   -ex "print script_memory[29]" \
   -ex "print script_memory[30]" \
@@ -286,6 +289,10 @@ timeout 300 gdb-multiarch -batch \
   -ex "print script_memory[41]" \
   -ex "print script_memory[42]" \
   -ex "print script_memory[43]" \
+  -ex "echo \n@LEAVE\n" \
+  -ex "print script_memory[44]" \
+  -ex "print script_memory[46]" \
+  -ex "print script_memory[45]" \
   -ex "quit" \
   "$ELF" > "$LOG" 2>&1 || true
 
@@ -633,4 +640,21 @@ MOVES=$(hit_vals "@MOVES")
 SLOPE=$(hit_vals "@SLOPE")
 [ "$SLOPE" = "806 105 841 96 " ] || fail "the player on the ramp [dropped x y, pushed x y] = [$SLOPE], expected [806 105 841 96]"
 
-echo "RUNTIME TESTS PASSED (overlay cover, palettes, projectiles, choice, menu, result vars, platform + shmup tunables, input attach, actor animation control, camera control, printer + device checks, .uge music at 64 Hz, music routines, PSG sound effects, player + timers held under the VM lock, platformer states + state scripts + speed, player-vs-actor collision, scenes wider than 512 px, custom-event arguments, Move Relative, parallax, Replace Tile on a padded map, scripted-move collisions, scene background swap, platformer slopes)"
+# Trigger leave scripts (gbs2 G5). gbvm compiles a trigger's enter and leave scripts into
+# one that branches on thread argument 0 (1 = enter, 2 = leave), and drops the branch when
+# only one is authored, so the engine needs the trigger's flags to know which one it has.
+#   - Landing has both. Its enter script set variable 35 above; its leave script counts
+#     variable 51 ([44]). The player stands in it when @INSIDE is read, so the count must
+#     be 0 there, and 1 once the timer has moved the player onto the ramp.
+#   - Ramp (tiles 100-102) has only a leave script, which counts variable 52 ([45]). The
+#     player drops into it straight from Landing, and the timer copies the count into
+#     variable 53 ([46]) while it stands there: entering must not run it, so 0. Pushed up
+#     onto the flat top at x 841, the player has left it: 1.
+# gbavm used to run every trigger's script on entering and nothing on leaving, so Landing's
+# count stayed 0, and Ramp's leave script ran as the player entered: [0 1 1].
+INSIDE=$(hit_vals "@INSIDE")
+[ "$INSIDE" = "0 " ] || fail "Landing's leave script ran [$INSIDE] times with the player still inside, expected 0"
+LEAVE=$(hit_vals "@LEAVE")
+[ "$LEAVE" = "1 0 1 " ] || fail "trigger leave scripts [Landing left, Ramp entered, Ramp left] = [$LEAVE], expected [1 0 1]"
+
+echo "RUNTIME TESTS PASSED (overlay cover, palettes, projectiles, choice, menu, result vars, platform + shmup tunables, input attach, actor animation control, camera control, printer + device checks, .uge music at 64 Hz, music routines, PSG sound effects, player + timers held under the VM lock, platformer states + state scripts + speed, player-vs-actor collision, scenes wider than 512 px, custom-event arguments, Move Relative, parallax, Replace Tile on a padded map, scripted-move collisions, scene background swap, platformer slopes, trigger leave scripts)"

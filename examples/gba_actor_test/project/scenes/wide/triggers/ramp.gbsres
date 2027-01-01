@@ -1,0 +1,23 @@
+{
+  "_resourceType": "trigger",
+  "id": "d00d0000-0000-4000-8000-000000000009",
+  "_index": 1,
+  "name": "Ramp",
+  "symbol": "trigger_ramp",
+  "prefabId": "",
+  "x": 100,
+  "y": 9,
+  "width": 3,
+  "height": 7,
+  "prefabScriptOverrides": {},
+  "script": [],
+  "leaveScript": [
+    {
+      "id": "d00d0000-0000-4000-8000-00000000000a",
+      "command": "EVENT_INC_VALUE",
+      "args": {
+        "variable": "52"
+      }
+    }
+  ]
+}

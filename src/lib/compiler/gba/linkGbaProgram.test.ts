@@ -165,7 +165,14 @@ describe("linkGbaProgram", () => {
           sceneType: 0,
           collisions: [0, 15, 0, 0],
           triggers: [
-            { x: 3, y: 4, w: 2, h: 1, scriptCName: "trigger_door_interact" },
+            {
+              x: 3,
+              y: 4,
+              w: 2,
+              h: 1,
+              scriptCName: "trigger_door_interact",
+              flags: 3,
+            },
           ],
           projectiles: [
             {
@@ -191,7 +198,7 @@ describe("linkGbaProgram", () => {
     expect(c).toContain("extern unsigned char trigger_door_interact[];");
     expect(c).toContain("extern unsigned char actor_npc_interact[];");
     expect(c).toContain(
-      "static const GbaTrigger scene0_triggers[] = { { 3, 4, 2, 1, trigger_door_interact } };",
+      "static const GbaTrigger scene0_triggers[] = { { 3, 4, 2, 1, trigger_door_interact, 3 } };",
     );
     expect(c).toContain(
       "static unsigned char * const scene0_updates[] = { actor_player_update };",
